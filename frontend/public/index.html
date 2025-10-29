@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin" />
+    <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FHE Exam Grader · Zama FHEVM</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+      :root{
+        --bg:#0b0e13;         /* deep ink */
+        --surface:#121722;    /* panels */
+        --muted:#9aa3b2;      /* secondary text */
+        --text:#e6ebf5;       /* main text */
+        --accent:#1fe4d1;     /* cyan */
+        --accent-2:#ffb454;   /* amber */
+        --danger:#ff6b6b;     /* red */
+        --ok:#59e39b;         /* green */
+        --line:#1e2431;       /* strokes */
+        --radius:18px;
+        --shadow:0 20px 60px rgba(0,0,0,.45);
+      }
+
+      *{box-sizing:border-box}
+      html,body{height:100%}
+      body{
+        margin:0; background:radial-gradient(1200px 700px at 15% -10%, #102639 0%, transparent 55%),
+                                  radial-gradient(1000px 600px at 110% 10%, #2a1622 0%, transparent 60%),
+                                  var(--bg);
+        color:var(--text);
+        font-family:"Space Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+        -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      }
+
+      /* LAYOUT: left sidebar + right content */
+      .page{display:grid; grid-template-columns:320px 1fr; gap:24px; max-width:1300px; margin:0 auto; padding:26px 22px 56px}
+      @media (max-width:1060px){ .page{grid-template-columns:1fr} }
+
+      /* SIDEBAR */
+      .side{position:relative; background:linear-gradient(180deg, #121722 0%, #0d1119 100%); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); padding:20px}
+      .brand{display:flex; align-items:center; gap:14px; margin-bottom:16px}
+      .logo{width:44px; height:44px; border-radius:12px; background:
+        conic-gradient(from 0deg, var(--accent), #7f8cff, var(--accent-2), var(--accent));
+        box-shadow:0 10px 26px rgba(31,228,209,.35)}
+      h1{margin:0; font-size:22px; font-weight:800; letter-spacing:.2px}
+      .tag{margin-top:4px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.14em; font-weight:700}
+
+      .net{display:flex; align-items:center; justify-content:space-between; gap:10px; background:#0f141f; border:1px solid var(--line); border-radius:16px; padding:10px 12px; margin:12px 0}
+      .pill{display:inline-flex; gap:8px; align-items:center; padding:8px 12px; border-radius:999px; background:#0c131d; border:1px solid var(--line); color:#c9d2e3; font-weight:800}
+
+      .btn{appearance:none; border:0; cursor:pointer; border-radius:14px; padding:14px 14px; font-weight:900; letter-spacing:.3px; transition:transform .15s ease, filter .15s ease, box-shadow .2s ease}
+      .btn:disabled{opacity:.55; cursor:not-allowed}
+      .btn.connect{width:100%; background:linear-gradient(135deg, var(--accent), #8bf0e5); color:#052a25; box-shadow:0 14px 36px rgba(31,228,209,.25)}
+      .btn.connect:hover:not(:disabled){transform:translateY(-2px)}
+
+      .meta{margin-top:16px; display:grid; gap:10px}
+      .kitem{background:#0f141f; border:1px dashed var(--line); border-radius:14px; padding:10px 12px; font-size:13px; color:#cbd3e2}
+      .muted{color:var(--muted)}
+
+      /* CONTENT */
+      .content{display:grid; grid-template-columns:1fr; gap:24px}
+      .panel{background:linear-gradient(180deg, #121722 0%, #0c1017 100%); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); padding:20px}
+      .ph{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px}
+      .ph h2{margin:0; font-size:18px; font-weight:800}
+      .badge{background:#1b2333; color:#dfe7ff; border:1px solid var(--line); border-radius:999px; padding:8px 12px; font-weight:800}
+
+      .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+      .grid.single{grid-template-columns:1fr}
+      .grid.thirds{grid-template-columns:2fr 1fr 1fr}
+      @media (max-width:800px){ .grid, .grid.thirds{grid-template-columns:1fr} }
+
+      label{display:block; font-size:12px; color:#b6c1d7; font-weight:800; letter-spacing:.14em; text-transform:uppercase; margin-bottom:8px}
+      textarea, input{width:100%; font:600 15px "Space Grotesk",system-ui; color:var(--text); background:#0d121b; border:1px solid #172030; border-radius:14px; padding:12px 14px; outline:none; transition:border .2s, box-shadow .2s}
+      textarea{min-height:120px; resize:vertical}
+      textarea:focus, input:focus{border-color:#2b8eff; box-shadow:0 0 0 4px rgba(43,142,255,.18)}
+      input[readonly]{color:#9aa7bd}
+
+      .btn.green{background:linear-gradient(135deg,#59e39b,#20b876); color:#04180e; box-shadow:0 10px 28px rgba(32,184,118,.28)}
+      .btn.dark{background:#0b0f18; color:#f2f6ff; border:1px solid var(--line)}
+      .btn.accent{background:linear-gradient(135deg,#ffb454,#ff8d2e); color:#2d1602; box-shadow:0 10px 28px rgba(255,141,46,.24)}
+
+      .status{margin-top:8px; padding:12px; border-radius:14px; background:#0f1420; border:1px dashed var(--line); color:#c8d3e9}
+      .result{margin-top:10px; padding:16px; border-radius:14px; text-align:center; font-weight:900; font-size:18px; background:#0f1d17; border:1px solid #1e3c34; color:#7af1b8}
+
+      .hidden{display:none!important}
+      .loading{position:relative}
+      .loading::after{content:""; position:absolute; right:14px; top:50%; transform:translateY(-50%); width:18px; height:18px; border-radius:50%; border:3px solid rgba(255,255,255,.25); border-top-color:#fff; animation:spin 1s linear infinite}
+      @keyframes spin{to{transform:translateY(-50%) rotate(1turn)}}
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <!-- LEFT SIDEBAR -->
+      <aside class="side">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <h1>FHE Exam Grader</h1>
+            <div class="tag">Private grading · Zama FHEVM</div>
+          </div>
+        </div>
+
+        <div class="net">
+          <span id="pillNet" class="pill">Network: <b>Sepolia</b></span>
+          <button id="btnConnect" class="btn connect">Connect</button>
+        </div>
+
+        <div class="meta">
+          <div class="kitem">Contract: <code id="ctr">0x…</code></div>
+          <div class="kitem">Questions: <span id="qCountPill" class="badge hidden">Q: <b id="qCount">–</b></span><span class="muted" id="qAlt">not set</span></div>
+        </div>
+      </aside>
+
+      <!-- RIGHT CONTENT -->
+      <main class="content">
+        <!-- STUDENT PANEL -->
+        <section class="panel">
+          <div class="ph"><h2>Student · Grade your submission</h2></div>
+          <p class="muted">Paste answers as <b>letters</b> (A,B,C,…) or <b>numbers</b> (0..255). Your data is encrypted in the browser; the chain only sees ciphertexts.</p>
+
+          <div class="grid single">
+            <div>
+              <label>Answers (CSV or spaces)</label>
+              <textarea id="txtStudent" placeholder="A,B,C,D or 0 1 2 3 …" disabled></textarea>
+            </div>
+          </div>
+
+          <div class="grid thirds">
+            <div>
+              <label>Detected length</label>
+              <input id="detectedLen" type="number" readonly placeholder="0" />
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button id="btnGrade" class="btn green" disabled>🎓 Grade</button>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button id="btnSample" class="btn dark" disabled>Generate Sample</button>
+            </div>
+          </div>
+
+          <div id="stuStatus" class="status">Waiting for connection…</div>
+          <div id="stuResult" class="result hidden">–</div>
+        </section>
+
+        <!-- OWNER PANEL -->
+        <section class="panel" id="ownerCard">
+          <div class="ph"><h2>Owner · Set encrypted answer key</h2><span id="ownerBadge" class="badge hidden">You are owner</span></div>
+          <p class="muted">Provide letter or numeric indices (0..255) per question. Encryption & attestation are performed locally via the official Relayer SDK.</p>
+
+          <div class="grid single">
+            <div>
+              <label>Correct answers</label>
+              <textarea id="txtOwner" placeholder="A,B,D,C,A or 0,1,3,2,0 …" disabled></textarea>
+            </div>
+          </div>
+
+          <div class="grid thirds">
+            <div>
+              <label>Detected length</label>
+              <input id="ownerLen" type="number" readonly placeholder="0" />
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button id="btnSetKey" class="btn accent" disabled>🔐 Set Answer Key</button>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button id="btnFetchMeta" class="btn dark" disabled>↻ Refresh Meta</button>
+            </div>
+          </div>
+
+          <div id="ownStatus" class="status">Only the contract owner can set/rotate the key.</div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Official Zama Relayer SDK -->
+    <script type="module" crossorigin src="https://cdn.zama.ai/relayer-sdk-js/0.1.2/relayer-sdk-js.js"></script>
+    <!-- ethers v6 -->
+    <script type="module" crossorigin src="https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm"></script>
+
+    <!-- LOGIC with extra console logs (functional logic unchanged) -->
+    <script type="module">
+      import { BrowserProvider, Contract } from "https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm";
+      import { initSDK, createInstance, SepoliaConfig, generateKeypair } from "https://cdn.zama.ai/relayer-sdk-js/0.1.2/relayer-sdk-js.js";
+
+      // ===== constants =====
+      const CONTRACT_ADDRESS = "0xc071B7E58Ad409f9dC014B1620aB810a7285d43A"; // deployed grader
+      const RELAYER_URL = "https://relayer.testnet.zama.cloud";
+      const GATEWAY_URL = "https://gateway.sepolia.zama.ai/";
+      const KMS_ADDRESS = "0x1364cBBf2cDF5032C47d8226a6f6FBD2AFCDacAC";
+      const SEPOLIA = 11155111n;
+
+      // ===== minimal ABI =====
+      const abi = [
+        { inputs:[], name:"owner", outputs:[{type:"address"}], stateMutability:"view", type:"function" },
+        { inputs:[], name:"isConfigured", outputs:[{type:"bool"}], stateMutability:"view", type:"function" },
+        { inputs:[], name:"questionsCount", outputs:[{type:"uint256"}], stateMutability:"view", type:"function" },
+        { inputs:[{name:"correctExt", type:"bytes32[]"}, {name:"proof", type:"bytes"}], name:"setAnswerKey", outputs:[], stateMutability:"nonpayable", type:"function" },
+        { inputs:[{name:"answersExt", type:"bytes32[]"}, {name:"proof", type:"bytes"}], name:"submitAnswers", outputs:[{name:"scoreCt", type:"bytes32"}], stateMutability:"nonpayable", type:"function" },
+        { inputs:[], name:"version", outputs:[{type:"string"}], stateMutability:"pure", type:"function" },
+        { anonymous:false, inputs:[ {indexed:true,name:"by",type:"address"}, {indexed:false,name:"questions",type:"uint256"}], name:"AnswerKeySet", type:"event" },
+        { anonymous:false, inputs:[ {indexed:true,name:"student",type:"address"}, {indexed:false,name:"questions",type:"uint256"}, {indexed:false,name:"scoreHandle",type:"bytes32"}], name:"SubmissionGraded", type:"event" }
+      ];
+
+      // ===== helpers & DOM =====
+      const $ = id => document.getElementById(id);
+      const log  = (...a) => console.log("[ExamV2]", ...a);
+      const warn = (...a) => console.warn("[ExamV2]", ...a);
+      const err  = (...a) => console.error("[ExamV2]", ...a);
+      const toHex = (u8) => typeof u8 === 'string' && u8.startsWith('0x') ? u8 : '0x' + Array.from(u8).map(b=>b.toString(16).padStart(2,'0')).join('');
+
+      const btnConnect = $("btnConnect");
+      const txtStudent = $("txtStudent");
+      const txtOwner   = $("txtOwner");
+      const btnGrade   = $("btnGrade");
+      const btnSample  = $("btnSample");
+      const btnSetKey  = $("btnSetKey");
+      const btnFetchMeta = $("btnFetchMeta");
+      const stuStatus = $("stuStatus");
+      const ownStatus = $("ownStatus");
+      const stuResult = $("stuResult");
+      const ownerLen = $("ownerLen");
+      const detectedLen = $("detectedLen");
+      const ownerBadge = $("ownerBadge");
+      const ownerCard = $("ownerCard");
+      const ctr = $("ctr"); ctr.textContent = CONTRACT_ADDRESS;
+      const qCount = $("qCount");
+      const qCountPill = $("qCountPill");
+      const qAlt = $("qAlt");
+
+      let provider, signer, user, relayer, contract, userKP;
+
+      function parseAnswers(raw){
+        if(!raw) return [];
+        const parts = raw.replace(/\n/g,' ').split(/[,\s]+/).filter(Boolean);
+        const mapLetter = t => {
+          const s = t.trim();
+          if (/^[a-zA-Z]$/.test(s)) return s.toUpperCase().charCodeAt(0) - 65; // A->0
+          const n = Number(s);
+          if (!Number.isFinite(n)) throw new Error(`Bad token: ${t}`);
+          return n;
+        };
+        const arr = parts.map(mapLetter);
+        arr.forEach((x,i)=>{ if(x<0 || x>255 || !Number.isInteger(x)) throw new Error(`Value out of range at #${i+1}: ${x}`); });
+        return arr;
+      }
+
+      function updateDetected(){
+        try{ const arr = parseAnswers(txtStudent.value); detectedLen.value = arr.length; } catch{ detectedLen.value = 0; }
+        try{ const arr = parseAnswers(txtOwner.value); ownerLen.value = arr.length; } catch{ ownerLen.value = 0; }
+      }
+      txtStudent.addEventListener('input', updateDetected);
+      txtOwner.addEventListener('input', updateDetected);
+
+      async function ensureSepolia(){
+        const cid = await window.ethereum.request({ method:'eth_chainId' });
+        log('chainId', cid);
+        if(BigInt(cid) !== SEPOLIA){
+          log('switching to Sepolia…');
+          await window.ethereum.request({ method:'wallet_switchEthereumChain', params:[{ chainId:'0xaa36a7' }] });
+          log('switched');
+        }
+      }
+
+      async function refreshMeta(){
+        try{
+          const cfg = await contract.isConfigured();
+          const n = Number(await contract.questionsCount());
+          log('refreshMeta ->', { configured: cfg, questions: n });
+          qCount.textContent = String(n);
+          if(n>0){ qCountPill.classList.remove('hidden'); qAlt.classList.add('hidden'); } else { qCountPill.classList.add('hidden'); qAlt.classList.remove('hidden'); }
+          if(cfg){ stuStatus.textContent = 'Ready. Paste your answers and click Grade.'; } else { stuStatus.textContent = 'Exam key is not configured yet.'; }
+        }catch(e){ err('refreshMeta error', e?.message || e); }
+      }
+
+      // ===== connect =====
+      btnConnect.addEventListener('click', async () => {
+        log('Connect clicked');
+        btnConnect.classList.add('loading');
+        try{
+          if(!window.ethereum) throw new Error('MetaMask not found');
+          provider = new BrowserProvider(window.ethereum);
+          log('BrowserProvider created');
+          await ensureSepolia();
+          await provider.send('eth_requestAccounts', []);
+          signer = await provider.getSigner();
+          user = await signer.getAddress();
+          const net = await provider.getNetwork();
+          log('account', user, 'chainId', String(net.chainId));
+          if(net.chainId !== SEPOLIA) throw new Error('Please switch to Sepolia');
+
+          await initSDK();
+          log('Relayer SDK initialized');
+          userKP = await generateKeypair();
+          log('keypair generated: pub', String(toHex(userKP.publicKey)).slice(0,14)+'…');
+
+          const codeK = await provider.getCode(KMS_ADDRESS);
+          const codeC = await provider.getCode(CONTRACT_ADDRESS);
+          log('KMS code len', codeK.length, 'Contract code len', codeC.length);
+          if(codeK === '0x') throw new Error('KMS not found');
+          if(codeC === '0x') throw new Error('Contract not found at address');
+
+          const cfg = { ...SepoliaConfig, network: window.ethereum, relayerUrl: RELAYER_URL, gatewayUrl: GATEWAY_URL, debug:true, user: { publicKey: toHex(userKP.publicKey), privateKey: toHex(userKP.privateKey) } };
+          relayer = await createInstance(cfg);
+          log('Relayer instance created');
+
+          contract = new Contract(CONTRACT_ADDRESS, abi, signer);
+          log('Contract bound', CONTRACT_ADDRESS);
+
+          const owner = await contract.owner();
+          log('owner', owner);
+          if(owner.toLowerCase() === user.toLowerCase()){
+            ownerBadge.classList.remove('hidden');
+            txtOwner.disabled = false; btnSetKey.disabled = false; btnFetchMeta.disabled = false;
+            log('owner UI enabled');
+          } else {
+            ownStatus.textContent = 'Connected as non‑owner.';
+          }
+
+          txtStudent.disabled = false; btnGrade.disabled = false; btnSample.disabled = false;
+          log('student UI enabled');
+
+          btnConnect.textContent = 'Connected'; btnConnect.disabled = true; btnConnect.classList.remove('loading');
+          await refreshMeta();
+        }catch(e){
+          err('connect error', e);
+          btnConnect.classList.remove('loading');
+          stuStatus.textContent = '❌ '+(e?.message || 'Connect error');
+          ownStatus.textContent = '❌ '+(e?.message || 'Connect error');
+        }
+      });
+
+      // ===== owner set key =====
+      btnSetKey.addEventListener('click', async () => {
+        try{
+          const arr = parseAnswers(txtOwner.value.trim());
+          log('setKey input length', arr.length, 'sample', arr.slice(0,5));
+          if(arr.length === 0) throw new Error('Empty key');
+          if(arr.length > 512) throw new Error('Too many questions (max 512)');
+
+          btnSetKey.classList.add('loading'); ownStatus.textContent = 'Encrypting and sending…';
+
+          const buf = relayer.createEncryptedInput(CONTRACT_ADDRESS, user);
+          for(const v of arr){ buf.add8(BigInt(v)); }
+          log('encrypt start (owner)');
+          const { handles, inputProof } = await buf.encrypt();
+          log('encrypt done: handles', handles.length, 'proof bytes', (toHex(inputProof).length-2)/2);
+
+          const handlesHex = handles.map(h => toHex(h));
+          const proofHex = toHex(inputProof);
+
+          const tx = await contract.setAnswerKey(handlesHex, proofHex, { gasLimit: 6_000_000 });
+          log('tx sent', tx.hash);
+          await tx.wait();
+          ownStatus.textContent = '✅ Answer key set';
+          log('setKey confirmed');
+          await refreshMeta();
+        }catch(e){ err('setKey error', e); ownStatus.textContent = '❌ '+(e?.message || 'Set key failed'); }
+        finally{ btnSetKey.classList.remove('loading'); }
+      });
+
+      // ===== student grade =====
+      btnGrade.addEventListener('click', async () => {
+        stuResult.classList.add('hidden');
+        try{
+          const arr = parseAnswers(txtStudent.value.trim());
+          const n = Number(await contract.questionsCount());
+          log('grade input length', arr.length, 'expected', n);
+          if(n === 0) throw new Error('Exam key is not configured yet');
+          if(arr.length !== n) throw new Error(`Length mismatch: got ${arr.length}, expected ${n}`);
+
+          btnGrade.classList.add('loading'); stuStatus.textContent = 'Encrypting and sending…';
+
+          const buf = relayer.createEncryptedInput(CONTRACT_ADDRESS, user);
+          for(const v of arr){ buf.add8(BigInt(v)); }
+          log('encrypt start (student)');
+          const { handles, inputProof } = await buf.encrypt();
+          log('encrypt done: handles', handles.length, 'proof bytes', (toHex(inputProof).length-2)/2);
+          const handlesHex = handles.map(h => toHex(h));
+          const proofHex = toHex(inputProof);
+
+          const tx = await contract.submitAnswers(handlesHex, proofHex, { gasLimit: 7_000_000 });
+          log('tx sent', tx.hash);
+          const rc = await tx.wait();
+          log('receipt block', rc.blockNumber);
+
+          let handle;
+          for(const lg of rc.logs){ try{ const p = contract.interface.parseLog(lg); if(p && p.name === 'SubmissionGraded'){ handle = p.args.scoreHandle; break; } }catch{} }
+          log('result handle', handle);
+          if(!handle) throw new Error('Result handle not found');
+
+          stuStatus.textContent = 'Creating EIP‑712 for private decryption…';
+          const startTs = Math.floor(Date.now()/1000).toString();
+          const days = '7';
+          const eip712 = relayer.createEIP712(userKP.publicKey, [CONTRACT_ADDRESS], startTs, days);
+          log('EIP712 domain', eip712.domain);
+          const sig = await signer.signTypedData(eip712.domain, { UserDecryptRequestVerification: eip712.types.UserDecryptRequestVerification }, eip712.message);
+          log('EIP712 signature created (len)', sig.length);
+
+          const out = await relayer.userDecrypt(
+            [{ handle, contractAddress: CONTRACT_ADDRESS }],
+            userKP.privateKey, userKP.publicKey,
+            sig.replace('0x',''),
+            [CONTRACT_ADDRESS], user, startTs, days
+          );
+
+          const value = out[handle] ?? out[String(handle)] ?? (Array.isArray(out) ? out[0] : undefined);
+          log('userDecrypt out type', Array.isArray(out) ? 'array' : typeof out, 'value', value);
+          const score = Number(typeof value === 'bigint' ? value : value ?? 0);
+
+          stuResult.textContent = `🎉 Score: ${score} / ${n}`;
+          stuResult.classList.remove('hidden');
+          stuStatus.textContent = '✅ Graded';
+          log('grade done ->', { score, total: n });
+        }catch(e){ err('grade error', e); stuStatus.textContent = '❌ '+(e?.message || 'Grade failed'); }
+        finally{ btnGrade.classList.remove('loading'); }
+      });
+
+      // ===== sample =====
+      btnSample.addEventListener('click', async () => {
+        try{
+          const n = Number(await contract.questionsCount());
+          if(!n){ txtStudent.value = 'A,B,C,D'; updateDetected(); log('sample generated (fallback) 4'); return; }
+          const letters = ['A','B','C','D','E'];
+          const arr = Array.from({length:n}, () => letters[Math.floor(Math.random()*letters.length)]);
+          txtStudent.value = arr.join(',');
+          updateDetected();
+          log('sample generated', n);
+        }catch{ txtStudent.value = 'A,B,C,D'; updateDetected(); log('sample generated (catch) 4'); }
+      });
+
+      if(window.ethereum?.on){
+        window.ethereum.on('chainChanged', ()=>{ log('chainChanged'); window.location.reload(); });
+        window.ethereum.on('accountsChanged', ()=>{ log('accountsChanged'); window.location.reload(); });
+      }
+    </script>
+  </body>
+</html>
